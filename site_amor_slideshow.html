@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <title>Minha Princesa — Slideshow</title>
+  <style>
+    :root {
+      --bg: #060308;
+      --accent: #ff6b9a;
+      --muted: #e6dff0;
+      --glass: rgba(255, 255, 255, 0.03);
+      --max-width: 1100px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    html,
+    body {
+      height: 100%;
+      background: linear-gradient(180deg, #050306, #0b0710);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+      color: var(--muted);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    .container {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 16px 12px 28px
+    }
+
+    .bar-top,
+    .bar-bottom {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 8vh;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.9));
+      z-index: 10;
+      /* Baixado para não cobrir botões */
+      pointer-events: none
+    }
+
+    .bar-top {
+      top: 0
+    }
+
+    .bar-bottom {
+      bottom: 0
+    }
+
+    .card {
+      width: 100%;
+      max-width: var(--max-width);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+      margin-top: 10vh;
+      position: relative;
+      z-index: 20;
+    }
+
+    .slides {
+      position: relative;
+      width: 100%;
+      height: 68vh;
+      min-height: 360px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.25), transparent);
+      overflow: hidden
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(1.02);
+      transition: opacity .9s ease, transform 12s ease;
+      z-index: 1;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: scale(1);
+      z-index: 5;
+    }
+
+    video#videoMsg {
+      position: relative;
+      z-index: 100;
+      cursor: pointer;
+      max-width: 100%;
+      background: #000;
+    }
+
+    .pair {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+      height: 100%
+    }
+
+    .pair img {
+      flex: 1;
+      width: 50%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 10px
+    }
+
+    .captionRow {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px 16px;
+      color: #ffd6ea;
+      text-align: center;
+    }
+
+    .progressRow {
+      display: flex;
+      gap: 8px;
+      padding: 10px 16px;
+      align-items: center;
+    }
+
+    .pbar {
+      flex: 1;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      overflow: hidden
+    }
+
+    .pfill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--accent), #ff9cc9);
+    }
+
+    .controls {
+      display: flex;
+      gap: 20px;
+      padding: 10px 16px;
+      justify-content: center;
+      position: relative;
+      z-index: 110;
+    }
+
+    .ctrl {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 12px 20px;
+      border-radius: 10px;
+      color: var(--muted);
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: background 0.3s;
+    }
+
+    .ctrl:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    #readyScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+    }
+
+    #readyWrap {
+      text-align: center;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: all .7s ease;
+    }
+
+    #readyWrap.show {
+      opacity: 1;
+      transform: none;
+    }
+
+    .playBtn {
+      padding: 15px 30px;
+      border-radius: 12px;
+      font-weight: 700;
+      border: none;
+      background: linear-gradient(180deg, #ff9bb6, #ff6b9a);
+      cursor: pointer;
+      color: white;
+      font-size: 1.1rem;
+    }
+
+    .introOverlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 150;
+      background: var(--bg);
+      pointer-events: none;
+      transition: opacity .6s ease;
+    }
+
+    .introTitle {
+      font-size: 38px;
+      color: #fff;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+    }
+
+    .hearts {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .heart {
+      position: absolute;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0;
+    }
+
+    @media (max-width:480px) {
+      .slides {
+        height: 55vh;
+      }
+
+      .introTitle {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bar-top"></div>
+
+  <div id="readyScreen">
+    <div id="readyWrap">
+      <h1 style="color:var(--accent); margin-bottom:15px;">Pronta?</h1>
+      <button id="playStart" class="playBtn">► Começar</button>
+      <div style="margin-top:12px;font-size:13px;color:#ffd6ea;">Toque para iniciar — trilha: Love Like You</div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="slides" id="slides">
+        <section class="slide" id="slide-0">
+          <div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;">
+            <img src="assets/print2.jpeg" style="width:auto; max-width:100%; max-height:80%; border-radius:10px;">
+            <div class="captionRow">
+              <div class="counter">Conversamos a <strong id="counter">0 dias</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" id="slide-1">
+          <div
+            style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center">
+            <img src="assets/print3.png" style="width:auto; max-width:100%; max-height:85%; border-radius:10px;">
+            <div class="captionRow">Nunca dissemos "eu te amo" em voz alta, mas provamos com atitudes.</div>
+          </div>
+        </section>
+
+        <section class="slide" id="slide-2">
+          <div style="width:100%;height:100%;position:relative;">
+            <div class="hearts" id="hearts"></div>
+            <img src="assets/fotodela.jpeg" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">
+            <div class="captionRow" style="position:absolute; bottom:0; background:rgba(0,0,0,0.5); width:100%;">A minha
+              foto favorita de você...</div>
+          </div>
+        </section>
+
+        <section class="slide" id="slide-3">
+          <div
+            style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px">
+            <div style="font-size:16px;margin-bottom:10px;text-align:center">Eu amo esse seu áudio — toque para dar play
+            </div>
+            <video id="videoMsg" controls playsinline style="max-height:75%; border-radius:10px;">
+              <source src="assets/video_mensagem.mp4" type="video/mp4">
+            </video>
+          </div>
+        </section>
+
+        <section class="slide" id="slide-4">
+          <div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;padding:14px">
+            <div style="margin-bottom:15px; text-align:center;">Temos tantas promessas para cumprir...</div>
+            <img src="assets/print1.png" style="max-height:70%; border-radius:10px; object-fit:contain;">
+          </div>
+        </section>
+
+        <section class="slide" id="slide-5">
+          <div class="pair">
+            <img src="assets/half_heart_right.jpg">
+            <img src="assets/half_heart_left.jpg">
+          </div>
+          <div class="captionRow" style="position:absolute; bottom:10px; width:100%; background:rgba(0,0,0,0.4)">Nós —
+            juntando as metades do nosso coração</div>
+        </section>
+
+        <section class="slide" id="slide-6">
+          <div style="padding:25px; text-align:center; line-height:1.6;" id="finalText"></div>
+        </section>
+      </div>
+
+      <div class="progressRow" id="progressRow">
+        <div class="pbar">
+          <div class="pfill"></div>
+        </div>
+        <div class="pbar">
+          <div class="pfill"></div>
+        </div>
+        <div class="pbar">
+          <div class="pfill"></div>
+        </div>
+        <div class="pbar">
+          <div class="pfill"></div>
+        </div>
+        <div class="pbar">
+          <div class="pfill"></div>
+        </div>
+        <div class="pbar">
+          <div class="pfill"></div>
+        </div>
+        <div class="pbar">
+          <div class="pfill"></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="ctrl" id="prevBtn">Anterior</button>
+        <button class="ctrl" id="nextBtn">Próximo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="introOverlay" id="introOverlay" style="display:none">
+    <div class="introTitle" id="introTitle">MINHA PRINCESA</div>
+  </div>
+
+  <audio id="bgMusic" src="assets/music.mp3" loop></audio>
+
+  <script>
+    const startDate = new Date('2025-12-18T23:23:00');
+    const slideDurations = [8000, 10000, 12000, 0, 10000, 12000, 15000];
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const pfills = Array.from(document.querySelectorAll('.pfill'));
+    let current = 0, slideTimer = null;
+    const bgMusic = document.getElementById('bgMusic');
+    const video = document.getElementById('videoMsg');
+
+    function updateCounter() {
+      const now = new Date();
+      let diff = Math.floor((now - startDate) / 1000);
+      if (diff < 0) diff = 0;
+      const days = Math.floor(diff / 86400);
+      const hours = Math.floor((diff % 86400) / 3600);
+      const mins = Math.floor((diff % 3600) / 60);
+      const secs = diff % 60;
+      document.getElementById('counter').textContent = `${days} dias ${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+    setInterval(updateCounter, 1000);
+
+    function showSlide(i) {
+      if (slideTimer) clearTimeout(slideTimer);
+
+      slides.forEach((s, idx) => {
+        s.classList.remove('active');
+        pfills[idx].style.transition = 'none';
+        pfills[idx].style.width = '0%';
+      });
+
+      current = i;
+      const activeSlide = slides[current];
+      activeSlide.classList.add('active');
+
+      const dur = slideDurations[current];
+
+      // Se for o slide do vídeo, pausamos o avanço automático até ele tocar
+      if (current === 3) {
+        video.pause();
+        video.currentTime = 0;
+      } else if (dur > 0) {
+        setTimeout(() => {
+          pfills[current].style.transition = `width ${dur}ms linear`;
+          pfills[current].style.width = '100%';
+        }, 50);
+        slideTimer = setTimeout(nextSlide, dur);
+      }
+
+      if (current === 2) spawnHearts();
+    }
+
+    video.onplay = () => {
+      if (slideTimer) clearTimeout(slideTimer);
+      const remain = (video.duration - video.currentTime) * 1000;
+      pfills[3].style.transition = `width ${remain}ms linear`;
+      pfills[3].style.width = '100%';
+    };
+
+    video.onended = () => { nextSlide(); };
+
+    function nextSlide() { showSlide((current + 1) % slides.length); }
+    function prevSlide() { showSlide((current - 1 + slides.length) % slides.length); }
+
+    document.getElementById('nextBtn').onclick = nextSlide;
+    document.getElementById('prevBtn').onclick = prevSlide;
+
+    document.getElementById('playStart').onclick = async () => {
+      try { await bgMusic.play(); } catch (e) { }
+      document.getElementById('readyScreen').style.display = 'none';
+      const intro = document.getElementById('introOverlay');
+      intro.style.display = 'flex';
+      setTimeout(() => {
+        intro.style.opacity = '0';
+        setTimeout(() => { intro.style.display = 'none'; showSlide(0); }, 600);
+      }, 2000);
+    };
+
+    function spawnHearts() {
+      const cont = document.getElementById('hearts');
+      cont.innerHTML = '';
+      for (let i = 0; i < 15; i++) {
+        const h = document.createElement('div');
+        h.className = 'heart';
+        h.style.left = Math.random() * 100 + '%';
+        h.style.top = Math.random() * 100 + '%';
+        const size = Math.random() * 20 + 10 + 'px';
+        h.style.width = size; h.style.height = size;
+        cont.appendChild(h);
+        setTimeout(() => {
+          h.style.transition = 'all 2s ease';
+          h.style.transform = 'translateY(-100px)';
+          h.style.opacity = '1';
+          setTimeout(() => h.style.opacity = '0', 1000);
+        }, 100);
+      }
+    }
+
+    document.getElementById('finalText').textContent = `Eu nunca fui de discursos prontos, mas com você tudo fica mais leve. Sua voz vira trilha, seu abraço vira casa. Quero a gente junto, nas besteiras e nas promessas, rindo e cumprindo cada plano bobo. Você sempre será a minha garota.`;
+
+    window.onload = () => { document.getElementById('readyWrap').classList.add('show'); };
+  </script>
+</body>
+
+</html>
